@@ -1,6 +1,5 @@
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { logger } from './logger';
+import { requireFromHere } from './module-loader';
 
 /**
  * 出站网络初始化：
@@ -24,9 +23,8 @@ export function configureOutboundNetwork(): void {
   if (!proxy) return;
 
   try {
-    const nodeRequire = createRequire(path.join(process.cwd(), 'noop.js'));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const undici = nodeRequire('undici') as any;
+    const undici = requireFromHere<any>('undici');
     const dispatcher = new undici.ProxyAgent(proxy);
     const originalFetch = globalThis.fetch;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

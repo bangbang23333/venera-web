@@ -1,6 +1,6 @@
 {
   "name": "venera-web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Self-hosted web/PWA manga reader compatible with Venera (sources, local library, downloads)",
   "license": "AGPL-3.0-or-later",

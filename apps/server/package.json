@@ -1,6 +1,6 @@
 {
   "name": "@venera-web/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Venera Web backend (Fastify + better-sqlite3 + venera-runtime)",
   "license": "AGPL-3.0-or-later",

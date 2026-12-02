@@ -1,6 +1,6 @@
 {
   "name": "@venera-web/web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Venera Web frontend (React + Vite + PWA)",
   "license": "AGPL-3.0-or-later",

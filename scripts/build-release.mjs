@@ -211,6 +211,7 @@ const startCmd = `@echo off
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
+set "NODE_PATH=%~dp0app\\node_modules"
 
 if not exist ".env" (
   echo [WARN] .env not found - running with defaults.
@@ -247,6 +248,7 @@ const startPs1 = `# 启动 Venera Web（PowerShell）
 # 用法：右键「使用 PowerShell 运行」，或在终端执行 .\\start.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
+$env:NODE_PATH = Join-Path $PSScriptRoot 'app\\node_modules'
 
 if (-not (Test-Path .env)) {
   Write-Warning '未找到 .env，将使用默认配置（首次启动生成随机密码到 data\\initial-password.txt）'

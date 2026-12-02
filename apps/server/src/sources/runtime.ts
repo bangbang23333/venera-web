@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import type { RuntimeGlobals, UIApi, VeneraConfigSource } from 'venera-runtime';
 import { logger } from '../logger';
+import { requireFromHere } from '../module-loader';
 
 type RuntimeModule = typeof import('venera-runtime');
 
@@ -17,9 +17,8 @@ export function initVeneraRuntime(dataDir: string, ui: UIApi): RuntimeGlobals {
   if (globals) return globals;
   runtimeDataDir = path.join(dataDir, 'venera-runtime');
   process.env.VENERA_RUNTIME_DATA_DIR = runtimeDataDir;
-  // 用 createRequire 加载 CJS 运行时，同时兼容 tsc(CJS) 与 vitest(ESM) 两种执行环境
-  const nodeRequire = createRequire(path.join(process.cwd(), 'noop.js'));
-  runtimeModule = nodeRequire('venera-runtime') as RuntimeModule;
+  // 以本文件位置为基准解析 CJS 运行时（发布包里位于 <root>/app/node_modules）
+  runtimeModule = requireFromHere<RuntimeModule>('venera-runtime');
   runtimeModule.initializeDatabase();
   const g = runtimeModule.createVeneraRuntime();
   g.UI = ui;
