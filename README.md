@@ -73,7 +73,24 @@ apps/web/src
 
 ---
 
-## 快速开始（Windows Server，单机无 Docker）
+## 快速开始
+
+### 方式一：下载预编译包（无需 Node 之外的任何工具，推荐）
+
+从 [GitHub Releases](https://github.com/bangbang23333/venera-web/releases) 下载 `venera-web-<版本>-win-x64.zip`：
+
+1. 解压到任意目录（**不需要** `npm install`、**不需要** `npm run build`）
+2. 双击 `hash-password.cmd "你的密码"` → 把输出的 `scrypt$...` 填进 `.env` 的 `AUTH_PASSWORD_HASH`
+3. 编辑 `.env` 填 `LIBRARY_ROOTS`（本地漫画根目录，JSON 数组）
+4. 双击 `start.cmd`，打开 `http://127.0.0.1:3000/reader/`
+
+包内已包含编译后的服务端、构建好的前端 PWA 与运行时依赖（含 better-sqlite3 / sharp 原生模块）。
+需要 **Node.js ≥ 22**；`register-service.ps1` 可注册为开机自启的计划任务。
+
+> 原生模块 ABI 与构建时的 Node 大版本绑定；目标机 Node 大版本不同时，在 `app/` 目录执行 `npm rebuild better-sqlite3 sharp`。
+> 自己打包：`node scripts/build-release.mjs`（产物 `release/venera-web-<版本>-win-x64.zip`）。
+
+### 方式二：源码部署（Windows Server，单机无 Docker）
 
 ```powershell
 git clone <this repo> D:\Customer_File\venera-web

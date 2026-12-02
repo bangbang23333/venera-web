@@ -15,6 +15,7 @@ import { ChapterPageCache } from './media/pages';
 import { MediaSigner } from './media/sign';
 import { SettingsStore } from './settings';
 import { configureOutboundNetwork } from './net';
+import { loadEnvFile } from './env-file';
 import { SourceApi } from './sources/api';
 import { SourceRegistry } from './sources/registry';
 import { SourceUiBridge } from './sources/ui-bridge';
@@ -46,9 +47,11 @@ function installProcessGuards(): void {
 }
 
 async function main(): Promise<void> {
+  const envFile = loadEnvFile();
   const cfg = loadConfig();
   ensureDirs(cfg);
   logger.setMinLevel(cfg.logLevel as 'info' | 'warning' | 'error');
+  if (envFile) logger.info('boot', `已加载环境变量文件：${envFile}`);
   installProcessGuards();
   configureOutboundNetwork();
 

@@ -90,8 +90,11 @@ function resolveRepoRoot(): string {
   for (const c of candidates) {
     if (fs.existsSync(path.join(c, 'package.json'))) {
       try {
-        const pkg = JSON.parse(fs.readFileSync(path.join(c, 'package.json'), 'utf8')) as { workspaces?: unknown };
-        if (pkg.workspaces) return c;
+        const pkg = JSON.parse(fs.readFileSync(path.join(c, 'package.json'), 'utf8')) as {
+          workspaces?: unknown;
+          name?: string;
+        };
+        if (pkg.workspaces || /venera-web/.test(pkg.name ?? '')) return c;
       } catch {
         /* ignore */
       }
@@ -103,9 +106,13 @@ function resolveRepoRoot(): string {
 function detectWebDir(repoRoot: string): string | null {
   const candidates = [
     envStr('WEB_DIR'),
+    // 发布包布局：<release>/app/server/dist → <release>/app/web/dist
+    path.resolve(__dirname, '..', 'web', 'dist'),
+    // 仓库布局：<repo>/apps/server/dist → <repo>/apps/web/dist
     path.join(repoRoot, 'apps', 'web', 'dist'),
     path.resolve(__dirname, '..', '..', 'web', 'dist'),
     path.resolve(process.cwd(), 'apps', 'web', 'dist'),
+    path.resolve(process.cwd(), 'web', 'dist'),
   ].filter(Boolean) as string[];
   for (const c of candidates) {
     if (fs.existsSync(path.join(c, 'index.html'))) return path.resolve(c);
