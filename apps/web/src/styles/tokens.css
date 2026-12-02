@@ -1,0 +1,106 @@
+/* ==========================================================================
+   设计令牌：深色为主，允许亮色（appearance.theme），强调色可切换。
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 背景层次 */
+  --bg: #0b0c10;
+  --bg-elev: #12141a;
+  --bg-elev-2: #171a22;
+  --bg-hover: #1e222c;
+  --bg-active: #242836;
+
+  /* 边框与分隔 */
+  --border: #262a35;
+  --border-strong: #343a49;
+
+  /* 文本 */
+  --text: #e8eaf0;
+  --text-dim: #a4a9b9;
+  --text-muted: #767c8d;
+
+  /* 强调色（默认 violet） */
+  --accent: #8b7bff;
+  --accent-hover: #9c8fff;
+  --accent-soft: rgba(139, 123, 255, 0.16);
+  --accent-text: #ffffff;
+
+  /* 语义色 */
+  --ok: #4ec9a5;
+  --ok-soft: rgba(78, 201, 165, 0.14);
+  --warn: #e2b258;
+  --warn-soft: rgba(226, 178, 88, 0.14);
+  --danger: #ef6b6b;
+  --danger-soft: rgba(239, 107, 107, 0.14);
+
+  /* 圆角 */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  /* 阴影 */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  /* 布局 */
+  --nav-h: 56px;
+  --topbar-h: 52px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+  /* 动效 */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 180ms;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f9;
+  --bg-elev: #ffffff;
+  --bg-elev-2: #f7f8fc;
+  --bg-hover: #eceef6;
+  --bg-active: #e3e6f1;
+  --border: #e2e4ee;
+  --border-strong: #cfd3e2;
+  --text: #1a1c25;
+  --text-dim: #4c5265;
+  --text-muted: #7c8296;
+  --accent-text: #ffffff;
+  --shadow-sm: 0 1px 4px rgba(24, 28, 45, 0.08);
+  --shadow: 0 10px 30px rgba(24, 28, 45, 0.12);
+  --shadow-lg: 0 24px 60px rgba(24, 28, 45, 0.18);
+}
+
+[data-accent='blue'] {
+  --accent: #4f8cff;
+  --accent-hover: #6a9dff;
+  --accent-soft: rgba(79, 140, 255, 0.16);
+}
+
+[data-accent='green'] {
+  --accent: #35c08b;
+  --accent-hover: #4bd3a0;
+  --accent-soft: rgba(53, 192, 139, 0.16);
+}
+
+[data-accent='amber'] {
+  --accent: #e0a53c;
+  --accent-hover: #f0b552;
+  --accent-soft: rgba(224, 165, 60, 0.16);
+}
+
+[data-accent='rose'] {
+  --accent: #f06b8a;
+  --accent-hover: #ff7f9d;
+  --accent-soft: rgba(240, 107, 138, 0.16);
+}

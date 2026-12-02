@@ -1,0 +1,30 @@
+{
+  "name": "venera-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted web/PWA manga reader compatible with Venera (sources, local library, downloads)",
+  "license": "AGPL-3.0-or-later",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev:server": "npm run dev --workspace apps/server",
+    "dev:web": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web && npm run build --workspace apps/server",
+    "build:web": "npm run build --workspace apps/web",
+    "build:server": "npm run build --workspace apps/server",
+    "start": "node apps/server/dist/index.js",
+    "hash-password": "npm run hash-password --workspace apps/server --",
+    "test": "npm run test --workspace apps/server",
+    "typecheck": "npm run typecheck --workspace apps/server && npm run typecheck --workspace apps/web"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.1"
+  }
+}

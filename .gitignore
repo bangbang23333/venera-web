@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+
+# 上游 Venera 源码（仅本地参考，不纳入本仓库）
+venera/
+.pnpm-store/
+
+# 构建产物
+apps/web/dist/
+apps/server/dist/
+*.tsbuildinfo
+
+# 运行数据（业务库 / 源脚本 / 缓存 / 下载）
+data/
+library/
+*.db
+*.db-wal
+*.db-shm
+
+# 临时文件
+tmp/
+.tmp/
+*.log
+logs/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+secret.key
+initial-password.txt
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
