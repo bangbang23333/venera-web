@@ -65,7 +65,14 @@ export function errorBody(code: string, message: string, details?: unknown) {
 /** 把任意异常转换成对外错误（不泄露堆栈）。 */
 export function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err;
-  const e = err as { code?: string; message?: string };
+  const e = err as { code?: string; message?: string; statusCode?: number };
+  // 请求体/媒体类型解析错误属于客户端问题，不该报 500
+  if (e && typeof e.code === 'string') {
+    if (e.code.startsWith('FST_ERR_CTP_') || e.code === 'FST_ERR_VALIDATION') {
+      return new AppError('VALIDATION', e.message ?? '请求格式不正确', { code: e.code });
+    }
+    if (e.code === 'FST_ERR_MAX_') return new AppError('VALIDATION', e.message ?? '请求超出限制');
+  }
   if (e && typeof e.code === 'string' && e.code in HTTP_STATUS) {
     return new AppError(e.code as ErrorCode, e.message || e.code);
   }
