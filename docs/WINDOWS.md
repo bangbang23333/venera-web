@@ -3,6 +3,10 @@
 单机部署：一个 Node 进程同时提供 API + PWA 静态文件；Nginx/IIS 可选（用于 TLS 与 `/reader/` 前缀）。
 本文以本机实测环境为准：Windows Server + Node 22/26 + Z: 盘同步目录。
 
+> **只想最小步骤跑起来？** 用 [Releases](https://github.com/bangbang23333/venera-web/releases) 里的
+> `venera-web-<版本>-win-x64.zip`：解压 → `hash-password.cmd "密码"` 填进 `.env` → 双击 `start.cmd`。
+> 无需 `npm install` / `npm run build`（包内已含编译产物与运行时依赖）。下面的 §2–§3 仅适用于源码部署。
+
 ---
 
 ## 1. 前置
