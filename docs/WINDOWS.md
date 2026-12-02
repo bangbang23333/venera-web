@@ -206,6 +206,7 @@ sqlite3 D:\venera-web\data\web.db ".backup 'D:\backup\web-$(Get-Date -Format yyy
 
 | 现象 | 排查 |
 |---|---|
+| 启动报 `Cannot find module 'venera-runtime'` | 0.1.0 的已知缺陷（依赖按 cwd 解析）。升级到 **0.1.1+**；临时绕过：在 `start.cmd` 的 `cd /d "%~dp0"` 后加 `set "NODE_PATH=%~dp0app\node_modules"` |
 | 启动报 `前端构建 base ... 不一致` | 用一致的 `VITE_BASE_PATH` 重新 `npm run build` |
 | 页面 404 / 白屏 | 确认 `apps/web/dist/index.html` 存在；`GET /healthz` 是否 200 |
 | 登录后仍 401 | 检查 `COOKIE_SECURE`（纯 http 需 `false`/`auto`）、Cookie Path、时钟 |
