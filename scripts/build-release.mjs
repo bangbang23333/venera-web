@@ -133,6 +133,78 @@ if (preset && fs.existsSync(path.join(preset, 'better-sqlite3'))) {
   rmrf(installDir);
 }
 
+/* ------------------------- 3.5 内置 Node 运行时 ------------------------- */
+
+/**
+ * 把与当前构建环境同版本的官方 Node（win-x64）打进 runtime/ 目录：
+ * - 版本必须与本机 node 完全一致，否则 better-sqlite3 / sharp 的 ABI 会不匹配
+ * - 从 nodejs.org 下载 zip，并用官方 SHASUMS256.txt 校验
+ * - 可用 --node-exe <路径> 直接指定已有 node.exe（离线场景）
+ */
+async function ensureNodeRuntime(stage) {
+  const ver = process.version; // v26.13.0
+  const runtimeDir = path.join(stage, 'runtime');
+  fs.mkdirSync(runtimeDir, { recursive: true });
+
+  const exeIdx = process.argv.indexOf('--node-exe');
+  const localExe = exeIdx > 0 ? process.argv[exeIdx + 1] : null;
+  const targetExe = path.join(runtimeDir, 'node.exe');
+
+  if (localExe) {
+    if (!fs.existsSync(localExe)) throw new Error(`--node-exe 不存在：${localExe}`);
+    fs.copyFileSync(localExe, targetExe);
+    console.log(`\n内置 Node 运行时：复制 ${localExe}`);
+  } else {
+    const cache = path.join(repo, 'tmp', 'node-runtime', ver);
+    const cachedExe = path.join(cache, 'node.exe');
+    if (!fs.existsSync(cachedExe)) {
+      fs.mkdirSync(cache, { recursive: true });
+      const file = `node-${ver}-win-x64.zip`;
+      const base = `https://nodejs.org/dist/${ver}`;
+      console.log(`\n下载官方 Node ${ver}（win-x64）…`);
+      const sums = await (await fetch(`${base}/SHASUMS256.txt`)).text();
+      const line = sums.split('\n').find((l) => l.trim().endsWith(file));
+      if (!line) throw new Error(`SHASUMS256.txt 中未找到 ${file}`);
+      const expected = line.split(/\s+/)[0].trim();
+      const res = await fetch(`${base}/${file}`);
+      if (!res.ok) throw new Error(`下载失败：HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      const crypto = await import('node:crypto');
+      const actual = crypto.createHash('sha256').update(buf).digest('hex');
+      if (actual !== expected) throw new Error(`Node 压缩包校验失败：${actual} != ${expected}`);
+      const archive = path.join(cache, file);
+      fs.writeFileSync(archive, buf);
+      console.log('校验通过，解压 node.exe …');
+      execFileSync('tar', ['-xf', archive, '-C', cache], { stdio: 'inherit' });
+      const inner = path.join(cache, `node-${ver}-win-x64`);
+      fs.copyFileSync(path.join(inner, 'node.exe'), cachedExe);
+      fs.copyFileSync(path.join(inner, 'LICENSE'), path.join(cache, 'LICENSE-NODE.txt'));
+      fs.rmSync(inner, { recursive: true, force: true });
+      fs.rmSync(archive, { force: true });
+    }
+    fs.copyFileSync(cachedExe, targetExe);
+    fs.copyFileSync(path.join(cache, 'LICENSE-NODE.txt'), path.join(runtimeDir, 'LICENSE-NODE.txt'));
+    console.log(`\n内置 Node 运行时：${ver} (${(fs.statSync(targetExe).size / 1024 / 1024).toFixed(1)} MB)`);
+  }
+
+  fs.writeFileSync(
+    path.join(runtimeDir, 'README.txt'),
+    [
+      `Venera Web 内置 Node.js 运行时`,
+      ``,
+      `版本：${ver}（Windows x64，官方构建，MIT 许可，见 LICENSE-NODE.txt）`,
+      `启动脚本会优先使用本目录的 node.exe，因此目标机无需安装 Node.js。`,
+      ``,
+      `如需换成其它版本（例如目标机要求 LTS），把同大版本的 node.exe 放到本目录即可；`,
+      `版本跨大版本时还需在 app 目录执行： npm rebuild better-sqlite3 sharp`,
+      ``,
+    ].join('\r\n'),
+    'utf8',
+  );
+}
+
+await ensureNodeRuntime(stage);
+
 /* ------------------------------ 4. 脚本 ------------------------------ */
 
 const startCmd = `@echo off
@@ -141,27 +213,32 @@ setlocal
 cd /d "%~dp0"
 
 if not exist ".env" (
-  echo [警告] 未找到 .env，将使用默认配置（首次启动会生成随机密码写入 data\\initial-password.txt^）
-  echo        建议：复制 .env.example 为 .env 并填写 AUTH_PASSWORD_HASH 与 LIBRARY_ROOTS
+  echo [WARN] .env not found - running with defaults.
+  echo        First run writes a random password to data\\initial-password.txt
+  echo        Recommended: copy .env.example to .env and set AUTH_PASSWORD_HASH + LIBRARY_ROOTS
   echo.
 )
 
-node -v >nul 2>nul
+set "NODE_EXE=runtime\\node.exe"
+if not exist "%NODE_EXE%" set "NODE_EXE=node"
+
+"%NODE_EXE%" -v >nul 2>nul
 if errorlevel 1 (
-  echo [错误] 未找到 Node.js。请安装 Node.js 22 或更高版本：https://nodejs.org/
+  echo [ERROR] Node.js runtime not found: runtime\\node.exe is missing and PATH has no node.
+  echo         Re-extract the full release package, or install Node.js 22+: https://nodejs.org/
   pause
   exit /b 1
 )
 
-echo 正在启动 Venera Web ...
-node --use-system-ca -e "" >nul 2>nul
+echo Starting Venera Web ...
+"%NODE_EXE%" --use-system-ca -e "" >nul 2>nul
 if errorlevel 1 (
-  node "app\\server\\index.js"
+  "%NODE_EXE%" "app\\server\\index.js"
 ) else (
-  node --use-system-ca "app\\server\\index.js"
+  "%NODE_EXE%" --use-system-ca "app\\server\\index.js"
 )
 echo.
-echo 服务已退出（退出码 %errorlevel%）
+echo Server exited (code %errorlevel%)
 pause
 `;
 fs.writeFileSync(path.join(stage, 'start.cmd'), startCmd.replace(/\n/g, '\r\n'), 'utf8');
@@ -175,20 +252,23 @@ if (-not (Test-Path .env)) {
   Write-Warning '未找到 .env，将使用默认配置（首次启动生成随机密码到 data\\initial-password.txt）'
 }
 
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  throw '未找到 Node.js，请先安装 Node.js 22+'
+$nodeExe = Join-Path $PSScriptRoot 'runtime\\node.exe'
+if (-not (Test-Path $nodeExe)) {
+  $cmd = Get-Command node -ErrorAction SilentlyContinue
+  if (-not $cmd) { throw '未找到 Node.js 运行时（runtime\\node.exe 缺失，且 PATH 中没有 node）' }
+  $nodeExe = $cmd.Source
 }
 
 $nodeArgs = @()
 try {
-  node --use-system-ca -e "" 2>$null | Out-Null
+  & $nodeExe --use-system-ca -e "" 2>$null | Out-Null
   if ($LASTEXITCODE -eq 0) { $nodeArgs += '--use-system-ca' }
 } catch { }
 
-Write-Host "启动 Venera Web ..." -ForegroundColor Cyan
-& node @nodeArgs 'app/server/index.js'
+Write-Host "启动 Venera Web ...（$nodeExe）" -ForegroundColor Cyan
+& $nodeExe @nodeArgs 'app/server/index.js'
 `;
-fs.writeFileSync(path.join(stage, 'start.ps1'), startPs1.replace(/\n/g, '\r\n'), 'utf8');
+fs.writeFileSync(path.join(stage, 'start.ps1'), '\uFEFF' + startPs1.replace(/\n/g, '\r\n'), 'utf8');
 
 const servicePs1 = `# 注册为 Windows 计划任务（开机自启，崩溃自动重启）
 # 以管理员身份运行： powershell -ExecutionPolicy Bypass -File .\\register-service.ps1
@@ -196,7 +276,8 @@ param([string]$TaskName = 'VeneraWeb')
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$node = (Get-Command node).Source
+$bundled = Join-Path $root 'runtime\\node.exe'
+$node = if (Test-Path $bundled) { $bundled } else { (Get-Command node).Source }
 $arg = '--use-system-ca "' + (Join-Path $root 'app\server\index.js') + '"'
 
 $action   = New-ScheduledTaskAction -Execute $node -Argument $arg -WorkingDirectory $root
@@ -207,14 +288,14 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Se
 Start-ScheduledTask -TaskName $TaskName
 Write-Host "已注册计划任务 $TaskName 并启动。日志见 data 目录，健康检查 http://127.0.0.1:3000/healthz" -ForegroundColor Green
 `;
-fs.writeFileSync(path.join(stage, 'register-service.ps1'), servicePs1.replace(/\n/g, '\r\n'), 'utf8');
+fs.writeFileSync(path.join(stage, 'register-service.ps1'), '\uFEFF' + servicePs1.replace(/\n/g, '\r\n'), 'utf8');
 
 const stopPs1 = `# 停止已注册的计划任务
 param([string]$TaskName = 'VeneraWeb')
 Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 Write-Host "已停止 $TaskName"
 `;
-fs.writeFileSync(path.join(stage, 'stop-service.ps1'), stopPs1.replace(/\n/g, '\r\n'), 'utf8');
+fs.writeFileSync(path.join(stage, 'stop-service.ps1'), '\uFEFF' + stopPs1.replace(/\n/g, '\r\n'), 'utf8');
 
 /* ------------------------------ 5. 配置 ------------------------------ */
 
@@ -281,13 +362,15 @@ const hashCmd = [
   'chcp 65001 >nul',
   'setlocal',
   'cd /d "%~dp0"',
+  'set "NODE_EXE=runtime\\node.exe"',
+  'if not exist "%NODE_EXE%" set "NODE_EXE=node"',
   'if "%~1"=="" (',
   '  echo 用法： hash-password.cmd "你的密码"',
   '  echo 输出可直接填入 .env 的 AUTH_PASSWORD_HASH=',
   '  pause',
   '  exit /b 1',
   ')',
-  'node "app\\server\\tools\\hash-password.js" %*',
+  '"%NODE_EXE%" "app\\server\\tools\\hash-password.js" %*',
   'pause',
   '',
 ].join('\r\n');
@@ -311,18 +394,19 @@ const readme = `Venera Web ${version} · Windows x64 发布包（预构建，无
 
 一、快速开始
 ------------
-1. 安装 Node.js 22 或更高版本（https://nodejs.org/ ，选 LTS 或 Current 均可）
-   - 命令行验证： node -v
-2. 双击 start.cmd（或在 PowerShell 里执行 .\\start.ps1）
-   - 首次启动若未配置密码，会在 data\\initial-password.txt 生成随机密码，
-     终端日志也会提示；登录后建议在 .env 里改用 AUTH_PASSWORD_HASH。
-3. 浏览器打开： http://127.0.0.1:3000/reader/
+1. 解压到任意目录（例如 D:\\venera-web）
+   —— 包内已带 Node.js 运行时（runtime\\node.exe），**无需安装 Node.js**，也无需 npm
+2. 双击 hash-password.cmd "你的密码" → 把输出的 scrypt$... 填进 .env 的 AUTH_PASSWORD_HASH
+   （不填也能启动：首次启动会生成随机密码写到 data\\initial-password.txt）
+3. 编辑 .env，至少设置 LIBRARY_ROOTS（本地漫画根目录）
+4. 双击 start.cmd（或在 PowerShell 里执行 .\\start.ps1）
+5. 浏览器打开： http://127.0.0.1:3000/reader/
    - 子路径由 .env 的 PUBLIC_BASE_PATH 决定（默认 /reader/）
    - 健康检查： http://127.0.0.1:3000/healthz
 
 二、必改配置（.env）
 --------------------
-- AUTH_PASSWORD_HASH  登录密码哈希（生成命令见 .env.example 注释）
+- AUTH_PASSWORD_HASH  登录密码哈希（用 hash-password.cmd 生成）
 - LIBRARY_ROOTS       本地漫画根目录，例如：
     LIBRARY_ROOTS=[{"id":"venera","label":"Venera 下载","path":"Z:\\\\manga\\\\venera_download","writable":true}]
 - PORT / PUBLIC_BASE_PATH  端口与浏览器可见前缀
@@ -330,6 +414,7 @@ const readme = `Venera Web ${version} · Windows x64 发布包（预构建，无
 
 三、目录结构
 ------------
+  runtime\\node.exe    内置 Node.js 运行时（启动脚本优先使用它）
   app\\server\\        服务端（已编译）
   app\\web\\dist\\     前端 PWA（已构建）
   app\\node_modules\\  运行时依赖（已安装，含 better-sqlite3 / sharp 原生模块）
@@ -337,20 +422,19 @@ const readme = `Venera Web ${version} · Windows x64 发布包（预构建，无
                       venera-runtime\\（源数据与 Cookie）
   .env / .env.example 配置
   start.cmd / start.ps1        启动
-  hash-password.cmd            生成 AUTH_PASSWORD_HASH（无需 npm）
+  hash-password.cmd            生成 AUTH_PASSWORD_HASH
   docs\\                        部署与验收文档
   register-service.ps1         注册为计划任务（开机自启，需管理员）
   stop-service.ps1             停止计划任务
 
-四、原生模块与 Node 版本
-------------------------
-better-sqlite3 与 sharp 是原生模块，ABI 与构建时的 Node 大版本绑定。
-本包在 Node ${process.version}（x64）下构建。
-- 若目标机 Node 大版本不同，二选一：
-  a) 使用与本包一致的 Node 大版本（推荐，最省事）；
-  b) 在发布包目录执行： cd app && npm rebuild better-sqlite3 sharp
-     （需要联网；无编译工具时走预编译包下载）
-- 症状：启动报 NODE_MODULE_VERSION 不匹配。
+四、Node 运行时与原生模块
+-------------------------
+本包内置官方 Node.js ${process.version}（win-x64，MIT，见 runtime\\LICENSE-NODE.txt），
+start.cmd / start.ps1 / register-service.ps1 都会优先调用 runtime\\node.exe。
+- 想换版本：把目标版本的 node.exe 放进 runtime\\ 覆盖即可（同大版本 ABI 一致）。
+- 跨大版本时，better-sqlite3 与 sharp 需重编： cd app && npm rebuild better-sqlite3 sharp
+- 症状：启动报 NODE_MODULE_VERSION 不匹配 → 用同版本 node.exe，或执行上面的 rebuild。
+- 若系统 PATH 里也有 node，本包不会用它（除非删除 runtime\\node.exe）。
 
 五、反向代理（可选）
 --------------------
@@ -381,7 +465,7 @@ AGPL-3.0-or-later（见 LICENSE）。通过 venera-runtime（GPL-3.0）执行用
 
 项目主页： https://github.com/bangbang23333/venera-web
 `;
-fs.writeFileSync(path.join(stage, 'README-RELEASE.txt'), readme.replace(/\n/g, '\r\n'), 'utf8');
+fs.writeFileSync(path.join(stage, 'README-RELEASE.txt'), '\uFEFF' + readme.replace(/\n/g, '\r\n'), 'utf8');
 
 fs.copyFileSync(path.join(repo, 'LICENSE'), path.join(stage, 'LICENSE'));
 fs.mkdirSync(path.join(stage, 'data'), { recursive: true });

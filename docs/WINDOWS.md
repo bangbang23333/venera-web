@@ -5,7 +5,8 @@
 
 > **只想最小步骤跑起来？** 用 [Releases](https://github.com/bangbang23333/venera-web/releases) 里的
 > `venera-web-<版本>-win-x64.zip`：解压 → `hash-password.cmd "密码"` 填进 `.env` → 双击 `start.cmd`。
-> 无需 `npm install` / `npm run build`（包内已含编译产物与运行时依赖）。下面的 §2–§3 仅适用于源码部署。
+> 包内已带 **Node.js 运行时**（`runtime\node.exe`）与全部编译产物/依赖，**既不用装 Node，也不用 npm**。
+> 下面的 §2–§3 仅适用于源码部署。
 
 ---
 
