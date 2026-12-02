@@ -10,6 +10,20 @@
 
 > 本仓库以 **AGPL-3.0-or-later** 发布（依赖的 `venera-runtime` 为 GPL-3.0，Venera 本身亦为 GPL-3.0）。
 
+## 界面
+
+| 源详情（发现页 + 账户 + 源设置） | 在线漫画详情 |
+|---|---|
+| ![源详情](docs/screenshots/01-source.png) | ![漫画详情](docs/screenshots/02-comic.png) |
+
+| 阅读器（翻页模式，含章节抽屉/设置/页码） | 下载队列 |
+|---|---|
+| ![阅读器](docs/screenshots/03-reader.png) | ![下载](docs/screenshots/06-downloads.png) |
+
+| 本地漫画库（1316 本真实数据） | 设置 |
+|---|---|
+| ![本地库](docs/screenshots/04-local-library.png) | ![设置](docs/screenshots/05-settings.png) |
+
 ---
 
 ## 功能
